@@ -4,7 +4,7 @@ import json
 from dataclasses import dataclass, field
 from typing import List
 
-from .client import AUDIT_INSTRUCTION, AuditClient, AuditClientError
+from .client import AUDIT_INSTRUCTION, AuditClient
 
 
 @dataclass

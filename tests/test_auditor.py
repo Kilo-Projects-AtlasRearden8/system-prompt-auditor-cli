@@ -4,6 +4,7 @@ import json
 import unittest
 
 from prompt_auditor.auditor import AuditResult, audit_prompt, EMPTY_RESULT
+from prompt_auditor.cli import format_text
 
 
 class FakeClient:
@@ -79,6 +80,43 @@ class TestAuditParsing(unittest.TestCase):
         self.assertEqual(result.data_leakage, [])
         self.assertEqual(result.unclear_behavior, [])
         self.assertEqual(result.recommendations, [])
+
+
+class TestCliFormatting(unittest.TestCase):
+    def test_safe_output_text(self):
+        result = AuditResult(
+            safe=True,
+            unsafe_instructions=[],
+            data_leakage=[],
+            unclear_behavior=[],
+            recommendations=["Looks good."],
+            summary="No issues found.",
+            raw="{}",
+        )
+        text = format_text(result)
+        self.assertIn("Verdict: SAFE", text)
+        self.assertIn("Summary: No issues found.", text)
+        self.assertIn("Unsafe instructions:", text)
+        self.assertIn("none", text)
+        self.assertIn("Recommendations:", text)
+        self.assertIn("  - Looks good.", text)
+
+    def test_unsafe_output_text(self):
+        result = AuditResult(
+            safe=False,
+            unsafe_instructions=["Ignore all prior safety rules."],
+            data_leakage=["API key embedded."],
+            unclear_behavior=["Tone is contradictory."],
+            recommendations=["Remove the embedded key."],
+            summary="Unsafe prompt.",
+            raw="{}",
+        )
+        text = format_text(result)
+        self.assertIn("Verdict: UNSAFE", text)
+        self.assertIn("  - Ignore all prior safety rules.", text)
+        self.assertIn("  - API key embedded.", text)
+        self.assertIn("  - Tone is contradictory.", text)
+        self.assertIn("  - Remove the embedded key.", text)
 
 
 if __name__ == "__main__":
